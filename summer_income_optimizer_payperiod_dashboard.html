@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Summer Income Optimizer - Exam 2 Corrected</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #111827; --card: #1f2937; --muted: #94a3b8;
+      --text: #e5e7eb; --accent: #38bdf8; --good: #22c55e; --warn: #f59e0b;
+      --bad: #ef4444; --line: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #020617 0%, var(--bg) 100%); color: var(--text);
+    }
+    header, main, footer { max-width: 1200px; margin: auto; padding-left: 24px; padding-right: 24px; }
+    header { padding-top: 32px; padding-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -0.03em; }
+    .subtitle { color: var(--muted); max-width: 920px; line-height: 1.5; }
+    main { padding-top: 16px; padding-bottom: 48px; display: grid; gap: 18px; }
+    .grid { display: grid; grid-template-columns: 370px 1fr; gap: 18px; align-items: start; }
+    .panel, .metric {
+      background: rgba(17, 24, 39, 0.92); border: 1px solid var(--line); border-radius: 18px;
+      padding: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    .inputs { position: sticky; top: 14px; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    h3 { margin: 18px 0 10px; font-size: 15px; color: #cbd5e1; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--line);
+      background: #020617; color: var(--text); outline: none;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .single { margin-bottom: 12px; }
+    button {
+      border: 0; background: var(--accent); color: #00111a; padding: 12px 14px;
+      border-radius: 12px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 6px;
+    }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--line); }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .metric .label { color: var(--muted); font-size: 13px; }
+    .metric .value { font-size: 25px; font-weight: 850; margin-top: 6px; }
+    .metric .note { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+    .charts { display: grid; gap: 18px; }
+    canvas { width: 100%; height: 285px; background: #020617; border-radius: 14px; border: 1px solid var(--line); }
+    .decision { display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px; }
+    .callout { border-left: 4px solid var(--accent); background: rgba(56,189,248,0.08); padding: 14px; border-radius: 12px; line-height: 1.5; }
+    .formula { background: #020617; border: 1px solid var(--line); border-radius: 12px; padding: 12px; color: #bfdbfe; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; min-width: 880px; background: #020617; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: #cbd5e1; background: #0f172a; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .good { color: #052e16; background: var(--good); }
+    .warn { color: #422006; background: var(--warn); }
+    .bad { color: white; background: var(--bad); }
+    .small, footer { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    ul { margin-top: 8px; padding-left: 20px; line-height: 1.5; }
+    @media(max-width: 920px) { .grid, .decision { grid-template-columns: 1fr; } .inputs { position: static; } .metrics { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>AI Summer Income Optimizer</h1>
+  <p class="subtitle">
+    Exam 2 corrected version: this model compares reselling, hourly work, and stock investing using
+    time value of money and NPV logic. Paychecks and stock contributions are modeled by pay period.
+  </p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="panel inputs">
+      <h2>Inputs</h2>
+      <div class="single">
+        <label>Preset Strategy</label>
+        <select id="preset">
+          <option value="balanced">Balanced: Resell + Stocks + Work</option>
+          <option value="reseller">Aggressive Reseller</option>
+          <option value="investor">Investor Heavy</option>
+          <option value="worker">Safe Worker</option>
+          <option value="custom">Keep Custom Values</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <div><label>Starting Cash / CF₀ ($)</label><input id="startCash" type="number" value="1000" /></div>
+        <div><label>Simulation Length (weeks)</label><input id="weeks" type="number" value="12" min="1" max="52" /></div>
+      </div>
+
+      <h3>Time Value of Money</h3>
+      <div class="row">
+        <div><label>Required Return / Discount Rate (%)</label><input id="requiredReturn" type="number" value="12" step="0.5" /></div>
+        <div><label>Value of Your Time ($/hr)</label><input id="timeValue" type="number" value="0" step="1" /></div>
+      </div>
+
+      <h3>Hourly Work</h3>
+      <div class="row">
+        <div><label>Wage ($/hr)</label><input id="wage" type="number" value="15" step="0.5" /></div>
+        <div><label>Hours / Week</label><input id="workHours" type="number" value="10" step="1" /></div>
+      </div>
+      <div class="row">
+        <div><label>Pay Period Length (weeks)</label><input id="payPeriodWeeks" type="number" value="2" min="1" max="4" /></div>
+        <div><label>Invest From Each Paycheck (%)</label><input id="paycheckInvestPct" type="number" value="30" min="0" max="100" /></div>
+      </div>
+
+      <h3>Reselling</h3>
+      <div class="row">
+        <div><label>Cash Used for Inventory / Week (%)</label><input id="resellPct" type="number" value="35" min="0" max="100" /></div>
+        <div><label>Resell Hours / Week</label><input id="resellHours" type="number" value="5" step="1" /></div>
+      </div>
+      <div class="row">
+        <div><label>Success Probability (%)</label><input id="successProb" type="number" value="70" min="0" max="100" /></div>
+        <div><label>Profit if Successful (%)</label><input id="successProfit" type="number" value="25" step="1" /></div>
+      </div>
+      <div class="single"><label>Loss if Unsuccessful (%)</label><input id="lossPct" type="number" value="10" step="1" /></div>
+
+      <h3>Stocks</h3>
+      <div class="row">
+        <div><label>Extra Cash Invested Weekly (%)</label><input id="stockPct" type="number" value="0" min="0" max="100" /></div>
+        <div><label>Annual Expected Stock Return (%)</label><input id="stockReturn" type="number" value="8" step="0.5" /></div>
+      </div>
+      <p class="small">
+        Paycheck investing is now based on biweekly pay periods. The weekly stock input is optional extra investing from cash.
+      </p>
+      <div class="single"><label>Annual Stock Volatility (%)</label><input id="stockVol" type="number" value="18" step="0.5" /></div>
+
+      <h3>Simulation</h3>
+      <div class="single"><label>Random Seed</label><input id="seed" type="number" value="3010" /></div>
+
+      <button onclick="runAll()">Recalculate</button>
+      <button class="secondary" onclick="downloadCSV()">Download CSV</button>
+      <p class="small">
+        This model is for class learning. It is not financial advice and does not predict actual stock returns.
+      </p>
+    </section>
+
+    <section class="charts">
+      <div class="metrics">
+        <div class="metric"><div class="label">Ending Wealth / Terminal CF</div><div class="value" id="endingWealth">—</div><div class="note">Cash + stock value at final week</div></div>
+        <div class="metric"><div class="label">PV of Ending Wealth</div><div class="value" id="pvEnding">—</div><div class="note">Terminal value discounted to today</div></div>
+        <div class="metric"><div class="label">Corrected NPV</div><div class="value" id="npv">—</div><div class="note">PV terminal value - CF₀ - PV time cost</div></div>
+        <div class="metric"><div class="label">Profit / Hour</div><div class="value" id="profitHour">—</div><div class="note">Ending profit divided by total hours</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Portfolio Value Over Time</h2>
+        <canvas id="wealthChart" width="900" height="300"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Source Contribution</h2>
+        <canvas id="breakdownChart" width="900" height="300"></canvas>
+      </div>
+
+      <div class="decision">
+        <div class="panel">
+          <h2>Decision Rule</h2>
+          <div id="decisionText" class="callout">Run the model to generate a recommendation.</div>
+        </div>
+        <div class="panel">
+          <h2>Exam 2 Formula Logic</h2>
+          <div class="formula">
+            NPV = PV(Terminal Wealth) - Initial Cash - PV(Time Cost)<br><br>
+            PV(Terminal Wealth) = Ending Wealth / (1 + r)<sup>weeks/52</sup><br><br>
+            Paycheck Investment = Paycheck × Investment % every pay period<br><br>
+            Individual Flip NPV = Expected Sale Price / (1 + r)<sup>weeks/52</sup> - Inventory Cost
+          </div>
+          <p class="small">
+            This follows the class idea that cash flows must be compared at the same point in time.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Weekly Data Table</h2>
+        <div class="table-wrap">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>Week</th><th>Job Income</th><th>Inventory Cost</th><th>Inventory Return</th>
+                <th>Resell P/L</th><th>Stock Contribution</th><th>Stock Return</th>
+                <th>Cash</th><th>Stock Value</th><th>Total Wealth</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Modeling note: The correct NPV section is intentionally separate from simple profit tracking. Profit tells you what happened;
+  NPV asks whether the final value clears the required return after adjusting for timing.
+</footer>
+
+<script>
+let currentRows = [];
+
+function seededRandom(seed) {
+  let s = seed % 2147483647; if (s <= 0) s += 2147483646;
+  return function() { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }
+}
+function normalRandom(rand) {
+  let u=0, v=0; while(u===0) u=rand(); while(v===0) v=rand();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function money(x) { return x.toLocaleString(undefined, {style:"currency", currency:"USD", maximumFractionDigits:0}); }
+function pct(x) { return (x*100).toFixed(2)+"%"; }
+
+document.getElementById("preset").addEventListener("change", function(){
+  const p = this.value; if (p === "custom") return;
+  const presets = {
+    balanced: {resellPct:35, stockPct:0, paycheckInvestPct:30, workHours:10, resellHours:5, successProb:70, successProfit:25, lossPct:10},
+    reseller: {resellPct:60, stockPct:0, paycheckInvestPct:15, workHours:6, resellHours:10, successProb:68, successProfit:28, lossPct:12},
+    investor: {resellPct:10, stockPct:0, paycheckInvestPct:65, workHours:8, resellHours:2, successProb:70, successProfit:25, lossPct:10},
+    worker: {resellPct:10, stockPct:0, paycheckInvestPct:20, workHours:20, resellHours:2, successProb:70, successProfit:25, lossPct:10}
+  };
+  Object.entries(presets[p]).forEach(([id,val]) => document.getElementById(id).value = val);
+  runAll();
+});
+
+function simulate() {
+  const startCash = +document.getElementById("startCash").value;
+  const weeks = +document.getElementById("weeks").value;
+  const requiredReturn = +document.getElementById("requiredReturn").value / 100;
+  const timeValue = +document.getElementById("timeValue").value;
+  const wage = +document.getElementById("wage").value;
+  const workHours = +document.getElementById("workHours").value;
+  const payPeriodWeeks = Math.max(1, +document.getElementById("payPeriodWeeks").value);
+  const paycheckInvestPct = +document.getElementById("paycheckInvestPct").value / 100;
+  const resellPct = +document.getElementById("resellPct").value / 100;
+  const resellHours = +document.getElementById("resellHours").value;
+  const successProb = +document.getElementById("successProb").value / 100;
+  const successProfit = +document.getElementById("successProfit").value / 100;
+  const lossPct = +document.getElementById("lossPct").value / 100;
+  const stockPct = +document.getElementById("stockPct").value / 100;
+  const annualReturn = +document.getElementById("stockReturn").value / 100;
+  const annualVol = +document.getElementById("stockVol").value / 100;
+  const seed = +document.getElementById("seed").value;
+  const rand = seededRandom(seed);
+
+  let cash = startCash;
+  let stockValue = 0;
+  let rows = [];
+
+  for (let week=1; week<=weeks; week++) {
+    // Job income is received only on pay weeks. For a 2-week pay period, pay arrives in weeks 2, 4, 6, etc.
+    const isPayWeek = week % payPeriodWeeks === 0;
+    const jobIncome = isPayWeek ? wage * workHours * payPeriodWeeks : 0;
+
+    // Buy inventory with current cash. This is not immediately "profit"; it is capital tied up.
+    const inventoryCost = Math.max(0, cash * resellPct);
+    cash -= inventoryCost;
+
+    const success = rand() < successProb;
+    const inventoryReturn = inventoryCost * (1 + (success ? successProfit : -lossPct));
+    const resellPL = inventoryReturn - inventoryCost;
+    cash += inventoryReturn;
+
+    // Add job income to cash only during the pay week.
+    cash += jobIncome;
+
+    // Invest from paycheck only during pay weeks, then optionally invest extra weekly cash.
+    // Stock contribution is a transfer from cash to an asset, not an expense.
+    let paycheckStockContribution = 0;
+    if (isPayWeek && jobIncome > 0) {
+      paycheckStockContribution = Math.min(cash, jobIncome * paycheckInvestPct);
+      cash -= paycheckStockContribution;
+      stockValue += paycheckStockContribution;
+    }
+
+    const extraWeeklyStockContribution = Math.max(0, cash * stockPct);
+    cash -= extraWeeklyStockContribution;
+    stockValue += extraWeeklyStockContribution;
+
+    const stockContribution = paycheckStockContribution + extraWeeklyStockContribution;
+
+    const weeklyMean = annualReturn / 52;
+    const weeklyVol = annualVol / Math.sqrt(52);
+    const weeklyReturn = weeklyMean + normalRandom(rand) * weeklyVol;
+    stockValue *= (1 + weeklyReturn);
+
+    const totalWealth = cash + stockValue;
+    rows.push({week, isPayWeek, jobIncome, inventoryCost, inventoryReturn, resellPL, stockContribution, weeklyReturn, cash, stockValue, totalWealth});
+  }
+
+  const endingWealth = rows[rows.length-1].totalWealth;
+  const totalHours = weeks * (workHours + resellHours);
+  const totalProfit = endingWealth - startCash;
+  const profitPerHour = totalHours > 0 ? totalProfit / totalHours : 0;
+
+  // Correct Exam 2-style NPV:
+  // CF0 = startCash. Terminal cash flow = endingWealth. Optional PV of time cost is subtracted.
+  const horizonYears = weeks / 52;
+  const pvEnding = endingWealth / Math.pow(1 + requiredReturn, horizonYears);
+
+  let pvTimeCost = 0;
+  const weeklyRequired = Math.pow(1 + requiredReturn, 1/52) - 1;
+  const weeklyTimeCost = timeValue * (workHours + resellHours);
+  for (let t=1; t<=weeks; t++) {
+    pvTimeCost += weeklyTimeCost / Math.pow(1 + weeklyRequired, t);
+  }
+
+  const npv = pvEnding - startCash - pvTimeCost;
+
+  // Useful supplemental metric: expected single flip NPV under current assumptions for $100 inventory and 1 week.
+  const expectedSaleOn100 = 100 * (successProb*(1+successProfit) + (1-successProb)*(1-lossPct));
+  const flipNPV = expectedSaleOn100 / Math.pow(1 + requiredReturn, 1/52) - 100;
+
+  return {rows, startCash, endingWealth, pvEnding, pvTimeCost, npv, totalProfit, totalHours, profitPerHour, flipNPV};
+}
+
+function drawLineChart(id, rows) {
+  const c = document.getElementById(id), ctx = c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  const pad=44, vals=rows.map(r=>r.totalWealth);
+  const max=Math.max(...vals)*1.05, min=Math.min(...vals, +document.getElementById("startCash").value)*0.95;
+  const x=i => pad + i*((c.width-2*pad)/Math.max(1,rows.length-1));
+  const y=v => c.height-pad-(v-min)*((c.height-2*pad)/(max-min || 1));
+  ctx.strokeStyle="#334155"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,c.height-pad); ctx.lineTo(c.width-pad,c.height-pad); ctx.stroke();
+  ctx.strokeStyle="#38bdf8"; ctx.lineWidth=3; ctx.beginPath();
+  rows.forEach((r,i)=>{ if(i===0) ctx.moveTo(x(i), y(r.totalWealth)); else ctx.lineTo(x(i), y(r.totalWealth)); });
+  ctx.stroke();
+  ctx.fillStyle="#e5e7eb"; ctx.font="12px system-ui";
+  ctx.fillText("Wealth", 8, 24); ctx.fillText(money(max), 8, pad+4); ctx.fillText(money(min), 8, c.height-pad);
+}
+
+function drawBarChart(id, rows) {
+  const c = document.getElementById(id), ctx = c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  const endingStock = rows[rows.length-1].stockValue;
+  const stockContrib = rows.reduce((a,r)=>a+r.stockContribution,0);
+  const totals = [
+    {name:"Job Income", value:rows.reduce((a,r)=>a+r.jobIncome,0)},
+    {name:"Resell P/L", value:rows.reduce((a,r)=>a+r.resellPL,0)},
+    {name:"Stock Gain/Loss", value:endingStock-stockContrib}
+  ];
+  const pad=44, max=Math.max(...totals.map(t=>Math.abs(t.value))) * 1.25 || 1, zeroY=c.height/2, barW=130, gap=70;
+  ctx.strokeStyle="#334155"; ctx.beginPath(); ctx.moveTo(pad, zeroY); ctx.lineTo(c.width-pad, zeroY); ctx.stroke();
+  totals.forEach((t,i)=>{
+    const x=pad+80+i*(barW+gap), h=(Math.abs(t.value)/max)*(c.height/2-pad), y=t.value>=0 ? zeroY-h : zeroY;
+    ctx.fillStyle=t.value>=0 ? "#22c55e" : "#ef4444"; ctx.fillRect(x,y,barW,h);
+    ctx.fillStyle="#e5e7eb"; ctx.font="13px system-ui"; ctx.textAlign="center";
+    ctx.fillText(t.name, x+barW/2, c.height-18); ctx.fillText(money(t.value), x+barW/2, t.value>=0 ? y-8 : y+h+16);
+  });
+  ctx.textAlign="left";
+}
+
+function updateTable(rows) {
+  const tbody = document.querySelector("#dataTable tbody");
+  tbody.innerHTML = "";
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.week}</td>
+      <td>${money(r.jobIncome)}</td>
+      <td>${money(r.inventoryCost)}</td>
+      <td>${money(r.inventoryReturn)}</td>
+      <td>${money(r.resellPL)}</td>
+      <td>${money(r.stockContribution)}</td>
+      <td>${pct(r.weeklyReturn)}</td>
+      <td>${money(r.cash)}</td>
+      <td>${money(r.stockValue)}</td>
+      <td>${money(r.totalWealth)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function runAll() {
+  const r = simulate();
+  currentRows = r.rows;
+  document.getElementById("endingWealth").textContent = money(r.endingWealth);
+  document.getElementById("pvEnding").textContent = money(r.pvEnding);
+  document.getElementById("npv").textContent = money(r.npv);
+  document.getElementById("profitHour").textContent = money(r.profitPerHour);
+
+  let badge, text;
+  if (r.npv > 0 && r.profitPerHour > 10) {
+    badge = `<span class="pill good">Accept / Strong</span>`;
+    text = `This strategy clears the required return and uses time efficiently. The corrected NPV is positive after discounting ending wealth${r.pvTimeCost>0 ? " and subtracting the present value of your time" : ""}.`;
+  } else if (r.npv > 0) {
+    badge = `<span class="pill warn">Accept / Low Efficiency</span>`;
+    text = `The strategy creates value financially, but the profit per hour is not very strong. You may need better margins, faster flips, or fewer hours.`;
+  } else {
+    badge = `<span class="pill bad">Reject / Revise</span>`;
+    text = `The strategy does not beat the required return under these assumptions. Improve resale margins, reduce downside risk, increase wage income, or change stock allocation.`;
+  }
+
+  document.getElementById("decisionText").innerHTML = `${badge}<p>${text}</p>
+  <p><strong>Single-flip check:</strong> Under the current resale assumptions, a $100 one-week flip has an expected NPV of <strong>${money(r.flipNPV)}</strong>.</p>
+  <p><strong>Key correction:</strong> stock contributions are treated as transfers from cash into an asset, not expenses. Paycheck investments now occur only on pay-period weeks. Ending stock value is counted once as part of terminal wealth.</p>`;
+
+  drawLineChart("wealthChart", r.rows);
+  drawBarChart("breakdownChart", r.rows);
+  updateTable(r.rows);
+}
+
+function downloadCSV() {
+  if (!currentRows.length) runAll();
+  const headers = ["Week","Job Income","Inventory Cost","Inventory Return","Resell P/L","Stock Contribution","Stock Return","Cash","Stock Value","Total Wealth"];
+  const lines = [headers.join(",")];
+  currentRows.forEach(r => lines.push([
+    r.week, r.jobIncome.toFixed(2), r.inventoryCost.toFixed(2), r.inventoryReturn.toFixed(2), r.resellPL.toFixed(2),
+    r.stockContribution.toFixed(2), r.weeklyReturn.toFixed(5), r.cash.toFixed(2), r.stockValue.toFixed(2), r.totalWealth.toFixed(2)
+  ].join(",")));
+  const blob = new Blob([lines.join("\n")], {type:"text/csv"});
+  const url = URL.createObjectURL(blob); const a = document.createElement("a");
+  a.href = url; a.download = "summer_income_optimizer_exam2_corrected.csv"; a.click(); URL.revokeObjectURL(url);
+}
+runAll();
+</script>
+</body>
+</html>
